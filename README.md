@@ -27,7 +27,7 @@ First, back up your system! This install process will patch (__Read__: ___Perman
 > * Via Hestia Control Panel go to, `Server Settings->Updates->Disable Automatic Updates`
 > * Via the command line type, `sudo /usr/local/hestia/bin/v-delete-cron-hestia-autoupdate`.
 
-Clone the latest release version (i.e. replace **v2.0.4** below with the latest release version) to the hooks folder:
+Clone the latest release version (i.e. replace **v2.0.8** below with the latest release version) to the hooks folder:
 ```
 sudo git clone https://github.com/virtuosoft-dev/hestiacp-pluginable /etc/hestiacp/hooks
 ```
@@ -94,6 +94,7 @@ A number of plugins that use HestiaCP-Pluginable have been updated to the 2.X AP
 * [HCPP-NodeRED](https://github.com/virtuosoft-dev/hcpp-nodered)
 * [HCPP-NodeBB](https://github.com/virtuosoft-dev/hcpp-nodebb)
 * [HCPP-Ghost](https://github.com/virtuosoft-dev/hcpp-ghost)
+* [HCPP-Gitea](https://github.com/virtuosoft-dev/hcpp-gitea)
 
 <!--
 * [HCPP-WebDAV](https://github.com/virtuosoft-dev/hcpp-webdav)
@@ -107,6 +108,7 @@ A number of plugins that use HestiaCP-Pluginable have been updated to the 2.X AP
 * [HCPP-NodeBB](https://github.com/virtuosoft-dev/hcpp-nodebb)
 * [HCPP-VSCode](https://github.com/virtuosoft-dev/hcpp-vscode)
 * [HCPP-Ghost](https://github.com/virtuosoft-dev/hcpp-ghost)
+* [HCPP-Gitea](https://github.com/virtuosoft-dev/hcpp-gitea)
 * [HCPP-Go](https://github.com/virtuosoft-dev/hcpp-go)
 -->
 
@@ -326,6 +328,17 @@ Plugins can leverage obtaining automatic updates from publicly hosted git repos 
 The plugin folder must have been initially installed using git and therefore should have a .git folder present for automatic update checking to work. When the HCPP object's `public $logging = true` option is set (see next section ***Debug Logging***); update checking will occur at a higher frequency of every 5 minutes (vs once daily) to assist with testing.
 
 An optional update script can be included with the plugin. Unlike the install and uninstall scripts; the update script does not need to be registered. Updates do not trigger the install script; but you may wish to invoke it on update's behalf. The update script will be passed two parameters; the current installed version (i.e. `v1.0.0`) and the newly installed version (i.e. `v2.0.0`). The optional update script is executed if present and only after after the repo has been updated. The update script feature allows plugin authors to make critical changes and apply patches if necessary to accomodate specific upgrade version migrations.
+
+#### Private repositories and GitHub tokens
+Private repositories can receive automatic updates too. Create a fine-grained personal access token scoped to the repository (Repository permissions: Contents = Read-only) and store it as a `.tkn` file named after the plugin without its `hcpp-` prefix, inside HestiaCP's root-only tokens directory:
+
+```
+sudo install -d -m 700 /usr/local/hestia/data/hcpp/tokens
+sudo install -m 600 /dev/null /usr/local/hestia/data/hcpp/tokens/webscale.tkn
+sudo nano /usr/local/hestia/data/hcpp/tokens/webscale.tkn
+```
+
+For example, the plugin `hcpp-webscale` reads `/usr/local/hestia/data/hcpp/tokens/webscale.tkn` and uses the file's content as the GitHub token. Git authenticates as `x-access-token` unless the line is prefixed with your GitHub username, e.g. `steveorevo:github_pat_...`: fine-grained tokens require the token owner's login, while classic and GitHub App tokens accept `x-access-token`. Pluginable uses the token for the GitHub release check, the Server > Updates version column, and `git fetch` while updating the plugin. The token is passed to git through a credential helper that reads the file at run time, so it is never written to the repo's `.git/config`, logged, or placed on a command line. If the `.tkn` file is missing, or the token is rejected, pluginable falls back to anonymous access so public plugins behave exactly as before. Pluginable's uninstall keeps the `tokens` directory; delete the `.tkn` file to stop using it and revoke the token on GitHub when it is no longer needed.
 
 
 &nbsp;
